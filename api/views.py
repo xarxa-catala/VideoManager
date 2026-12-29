@@ -1,6 +1,7 @@
 from rest_framework import viewsets, views, response
 from .serializers import *
-from dashboard.models import Show, Video
+from dashboard.models import Show, Video, Playlist
+from django.db.models import Exists, OuterRef
 from django.shortcuts import get_object_or_404
 from api.models import AppVersion
 
@@ -51,6 +52,7 @@ class APIRoot(views.APIView):
                         "cover": "string",
                         "show_id": "int",
                         "app": "bool",
+                        "disabled": "bool",
                         "videos": []
                     }
                 ],
@@ -108,13 +110,31 @@ class VideoViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Video.objects.all().order_by('id')
     serializer_class = VideoSerializer
 
+    def get_queryset(self):
+        disabled_playlists = Playlist.objects.filter(
+            videos=OuterRef('pk'),
+            disabled=True,
+        )
+        return self.queryset.annotate(
+            has_disabled_playlist=Exists(disabled_playlists),
+        )
+
 
 class VideoPlaylistViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = VideoSerializer
 
+    def get_playlist(self):
+        if not hasattr(self, 'playlist'):
+            self.playlist = get_object_or_404(Playlist, id=self.kwargs['playlist_id'])
+        return self.playlist
+
     def get_queryset(self):
-        videos = Playlist.objects.filter(id=self.kwargs['playlist_id']).first().videos.all()
-        return videos
+        return self.get_playlist().videos.all()
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context['playlist_disabled'] = self.get_playlist().disabled
+        return context
 
 
 class AppVersionViewSet(viewsets.ReadOnlyModelViewSet):

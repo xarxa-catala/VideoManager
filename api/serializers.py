@@ -22,7 +22,7 @@ class PlaylistSerializer(serializers.HyperlinkedModelSerializer):
 
     class Meta:
         model = Playlist
-        fields = ('id', 'nom', 'description', 'cover', 'show_id', 'app', 'videos')
+        fields = ('id', 'nom', 'description', 'cover', 'show_id', 'app', 'disabled', 'videos')
 
     def get_cover(self, obj):
         try:
@@ -33,7 +33,8 @@ class PlaylistSerializer(serializers.HyperlinkedModelSerializer):
 
     def get_videos(self, obj):
         video_instances = Playlist.objects.filter(id=obj.id).first().videos
-        return VideoSerializer(video_instances, many=True).data
+        context = {'playlist_disabled': obj.disabled}
+        return VideoSerializer(video_instances, many=True, context=context).data
 
 
 class ShowSerializer(serializers.HyperlinkedModelSerializer):
@@ -88,6 +89,12 @@ class VideoSerializer(serializers.HyperlinkedModelSerializer):
         fields = ('id', 'nom', 'description', 'thumbnail', 'show_id', 'url')
 
     def get_url(self, obj):
+        if 'playlist_disabled' in self.context:
+            disabled = self.context['playlist_disabled']
+        else:
+            disabled = getattr(obj, 'has_disabled_playlist', False)
+        if disabled:
+            return None
         return obj.video_url
 
     def get_thumbnail(self, obj):

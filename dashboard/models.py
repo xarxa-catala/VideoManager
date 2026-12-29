@@ -43,3 +43,4 @@ class Playlist(models.Model):
     videos = SortedManyToManyField(Video)
     app = models.BooleanField(default=False, help_text="Marca aquesta casella si vols que "
                                                        "la llista de reproducció sigui visible a l'app.")
+    disabled = models.BooleanField(default=False)

@@ -13,7 +13,7 @@ class VideoAdmin(admin.ModelAdmin):
 
 
 class PlaylistAdmin(admin.ModelAdmin):
-    list_display = ('nom', 'description', 'picture', 'show', 'app')
+    list_display = ('nom', 'description', 'picture', 'show', 'app', 'disabled')
 
 
 admin.site.register(Show, ShowAdmin)
